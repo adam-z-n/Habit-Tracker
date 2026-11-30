@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { addTodo, createTodoList, deleteTodo, deleteTodoList, nextListColor, updateTodo, updateTodoList } from '../core/ops';
+import { addTodo, createTodoList, deleteTodo, deleteTodoList, MAX_STARRED, nextListColor, setTodoStar, starredTodos, updateTodo, updateTodoList } from '../core/ops';
 import type { TodoItem, TodoList } from '../core/types';
 import { CHECK, ColorPicker, Icon, PLUS, TitleMenu, type MenuItem } from './common';
 import { confirmSheet, openSheet, toast } from './sheet';
@@ -19,6 +19,35 @@ function removeItem(item: TodoItem): void {
         d.todos.push({ ...copy, updatedAt: c.now });
       }),
   });
+}
+
+const STAR = 'M12 3.6l2.55 5.17 5.7.83-4.12 4.02.97 5.68L12 16.62l-5.1 2.68.97-5.68L3.75 9.6l5.7-.83z';
+
+function StarIcon(props: { on: boolean; size?: number }) {
+  const size = props.size ?? 20;
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
+      <path d={STAR} fill={props.on ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+    </svg>
+  );
+}
+
+/** Stars or unstars a to-do; says so when the five stars are all in use. */
+function toggleStar(item: TodoItem): void {
+  let ok = true;
+  mutate((d, c) => {
+    ok = setTodoStar(d, item.id, !item.starred, c);
+  });
+  if (!ok) toast(`You can star up to ${MAX_STARRED} to-dos. Unstar one first.`);
+}
+
+function StarButton(props: { item: TodoItem }) {
+  const { item } = props;
+  return (
+    <button class={`tstar${item.starred ? ' on' : ''}`} aria-pressed={item.starred} aria-label={item.starred ? `Unstar: ${item.text}` : `Star: ${item.text}`} onPointerDown={(e) => e.preventDefault()} onClick={() => toggleStar(item)}>
+      <StarIcon on={item.starred} />
+    </button>
+  );
 }
 
 /**
@@ -118,6 +147,7 @@ function TodoRow(props: { item: TodoItem }) {
           {item.text}
         </button>
       )}
+      {!item.done && <StarButton item={item} />}
       <button class="tdel" aria-label={`Delete: ${item.text}`} onPointerDown={(e) => e.preventDefault()} onClick={() => removeItem(item)}>
         <Icon d="M7 7l10 10M17 7L7 17" size={18} />
       </button>
@@ -215,6 +245,7 @@ function Overview(props: { lists: TodoList[]; open: (id: string) => void }) {
           <Icon d={PLUS} size={26} />
         </button>
       </header>
+      <Starred lists={props.lists} open={props.open} />
       {props.lists.length ? (
         <ul class="lists">
           {props.lists.map((l) => {
@@ -233,6 +264,43 @@ function Overview(props: { lists: TodoList[]; open: (id: string) => void }) {
         <p class="calm-empty">No lists yet. Tap + to start one.</p>
       )}
     </div>
+  );
+}
+
+/** The starred to-dos from all lists, at the top of the overview. They can be ticked off here. */
+function Starred(props: { lists: TodoList[]; open: (id: string) => void }) {
+  const { data } = useData();
+  const starred = starredTodos(data);
+  const color = new Map(props.lists.map((l) => [l.id, l.color]));
+  if (!starred.length) {
+    return data.todos.some((t) => !t.done) ? <p class="star-hint">Tap ☆ on a to-do to keep it here, up to {MAX_STARRED}.</p> : null;
+  }
+  const tick = (item: TodoItem) => {
+    navigator.vibrate?.(10);
+    mutate((d, c) => updateTodo(d, item.id, { done: true }, c));
+    toast('To-do done', {
+      label: 'Undo',
+      run: () =>
+        mutate((d, c) => {
+          updateTodo(d, item.id, { done: false }, c);
+          setTodoStar(d, item.id, true, c, true);
+        }),
+    });
+  };
+  return (
+    <section class="starred" aria-label="Starred to-dos">
+      <ul class="tlist">
+        {starred.map((item) => (
+          <li key={item.id} class="trow" style={{ '--lc': color.get(item.listId) ?? 'var(--muted)' }}>
+            <button class="tcheck listed" role="checkbox" aria-checked={false} aria-label={`Mark done: ${item.text}`} onClick={() => tick(item)} />
+            <button class="ttext tview" aria-label={`${item.text}. Open its list`} onClick={() => props.open(item.listId)}>
+              {item.text}
+            </button>
+            <StarButton item={item} />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

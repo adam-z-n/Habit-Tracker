@@ -3,7 +3,7 @@
 /** A local calendar day, `YYYY-MM-DD`. */
 export type Day = string;
 
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 export type Frequency =
   | { type: 'daily' }
@@ -158,6 +158,8 @@ export interface TodoItem {
   done: boolean;
   /** When it was ticked off; null while open. */
   doneAt: string | null;
+  /** Starred to-dos (at most five open ones across all lists) show at the top of the To-do screen (schema 6). */
+  starred: boolean;
   order: number;
   createdAt: string;
   updatedAt: string;
