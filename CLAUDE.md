@@ -42,6 +42,11 @@ later. README, `docs/DATA_FORMAT.md`, `docs/GOOGLE_SHEETS.md`, `docs/ROADMAP.md`
 - Habits link to to-do lists (`habit.todoListIds`). `updateTodo` does the linking in core: ticking an item adds
   a record for today with `todoId` to each active linked habit; unticking deletes exactly the records with that
   `todoId`. Keep it in `ops.ts` so every screen behaves the same.
+- Journal habits (`habit.journalLink`: `off`, `journal`, `all`): `saveJournal` adds a record with `journalId` for
+  each active linked habit when an entry is created, moves those records when its date changes, and
+  `deleteJournal` deletes them. Like the to-do links, this lives in `ops.ts`.
+- Starred to-dos: `setTodoStar` in `ops.ts` enforces at most `MAX_STARRED` (5) open starred to-dos across all
+  lists; `starredTodos` gives them in the order starred; ticking one off clears its star.
 - Journal entries have `kind` `journal` or `note` (a note has exactly one habit in `habitIds`). Deleting a
   habit turns its notes into journal entries.
 - The seven acceptance scenarios from the PRD are tests in `tests/scenarios.test.ts`.

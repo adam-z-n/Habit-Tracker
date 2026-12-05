@@ -3,7 +3,7 @@ import { makeBackup, tables } from '../src/core/exporter';
 import { checkBackup, mergeData } from '../src/core/importer';
 import { addTodo, createHabit, createTodoList, deleteTodo, deleteTodoList, logRecord, updateTodo } from '../src/core/ops';
 import { buildIndex, dayStatus } from '../src/core/stats';
-import type { AppData } from '../src/core/types';
+import { SCHEMA_VERSION, type AppData } from '../src/core/types';
 import { clockAt, freshData } from './helpers';
 
 const thu = clockAt('2026-11-26');
@@ -103,7 +103,7 @@ describe('habits linked to to-do lists', () => {
     old.schemaVersion = 4;
     for (const h of old.habits) delete h.todoListIds;
     const up = checkBackup(JSON.stringify({ ...makeBackup(data, 'now', '0.4.3', 'UTC'), data: old })).backup!.data as AppData;
-    expect(up.schemaVersion).toBe(5);
+    expect(up.schemaVersion).toBe(SCHEMA_VERSION);
     expect(up.habits.map((h) => h.todoListIds)).toEqual([[]]);
   });
 });

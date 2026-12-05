@@ -3,7 +3,7 @@
 /** A local calendar day, `YYYY-MM-DD`. */
 export type Day = string;
 
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 export type Frequency =
   | { type: 'daily' }
@@ -53,6 +53,8 @@ export interface Minimum {
 
 export type HabitStatus = 'active' | 'paused' | 'archived';
 
+export type JournalLink = 'off' | 'journal' | 'all';
+
 export interface Habit {
   id: string;
   name: string;
@@ -68,6 +70,11 @@ export interface Habit {
   fields: FieldDef[];
   /** To-do lists whose items complete this habit for the day they are ticked off (schema 5). */
   todoListIds: string[];
+  /**
+   * Whether writing completes this habit for the entry's day (schema 6): `journal` for general journal
+   * entries, `all` for those and notes on any habit, `off` for neither.
+   */
+  journalLink: JournalLink;
   createdAt: string;
   updatedAt: string;
 }
@@ -112,6 +119,8 @@ export interface ActivityRecord {
   note: string;
   /** The to-do whose ticking off made this record, if any; unticking it removes the record (schema 5). */
   todoId?: string;
+  /** The journal entry or note whose saving made this record, if any; deleting it removes the record (schema 6). */
+  journalId?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -158,6 +167,8 @@ export interface TodoItem {
   done: boolean;
   /** When it was ticked off; null while open. */
   doneAt: string | null;
+  /** Starred to-dos (at most five open ones across all lists) show at the top of the To-do screen (schema 6). */
+  starred: boolean;
   order: number;
   createdAt: string;
   updatedAt: string;

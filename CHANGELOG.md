@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.0
+
+- To-do: star up to five to-dos in total, from any lists, with the ☆ on each open to-do. Starred to-dos show
+  at the top of the To-do home page, with their list's color on the check circle, and can be ticked off there
+  or in their list. Ticking one off from the home page offers Undo, which puts it back, still starred, in its
+  place. Tap a starred to-do's text on the home page to open its list. Ticking a to-do off frees its star.
+- Ticking off a starred to-do completes linked habits the same way as ticking it in its list.
+- Journal habits: a habit can be completed by writing (Edit habit, "Journal"): either by journal entries, or
+  by all writing (journal entries and notes on any habit). Writing marks the habit done for the entry's day;
+  deleting the entry takes the mark back, and moving it to another day moves the mark. Writing done before
+  the link was set does not count. Paused and archived habits are not affected.
+- Data: schema version 6 adds `starred` to to-dos, `journalLink` to habits and `journalId` to records; older
+  data is upgraded on load. The CSV export and Google Sheet gain `starred` (to-dos), `journal_link` (habits)
+  and `journal_id` (records) columns.
+
 ## 0.5.0
 
 - Habits: no more dots. Each day is a circle or a check; a day the habit is not due on has a fainter circle.

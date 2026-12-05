@@ -3,7 +3,7 @@ import { WEEKDAY_SHORT } from '../core/dates';
 import { SOFT_COLORS } from '../core/importer';
 import { createHabit, deleteHabit, makeMinimum, setGoal } from '../core/ops';
 import { currentGoal, describeFrequency } from '../core/stats';
-import type { Frequency, Habit, HabitStatus } from '../core/types';
+import type { Frequency, Habit, HabitStatus, JournalLink } from '../core/types';
 import { ColorPicker, Segmented } from './common';
 import { confirmSheet, openSheet } from './sheet';
 import { mutate, useData } from './store';
@@ -26,6 +26,7 @@ interface Draft {
   minAmount: string;
   minUnit: string;
   todoListIds: string[];
+  journalLink: JournalLink;
 }
 
 const TEMPLATES: Record<Template, Partial<Draft>> = {
@@ -56,6 +57,7 @@ function draftOf(habit: Habit | null, template?: Template): Draft {
     minAmount,
     minUnit,
     todoListIds: [...(habit?.todoListIds ?? [])],
+    journalLink: habit?.journalLink ?? 'off',
   };
   return habit || !template ? draft : { ...draft, ...TEMPLATES[template] };
 }
@@ -88,7 +90,7 @@ function HabitEditor(props: { habitId: string | null; template?: Template; close
       else setGoal(h, frequency, currentGoal(h).target, c);
       // Keep only lists that still exist.
       const todoListIds = d.todoListIds.filter((id) => data.todoLists.some((l) => l.id === id));
-      Object.assign(h, { name, color: d.color, status: d.status, minimum, todoListIds, updatedAt: c.now });
+      Object.assign(h, { name, color: d.color, status: d.status, minimum, todoListIds, journalLink: d.journalLink, updatedAt: c.now });
     });
     props.close();
   };
@@ -158,6 +160,29 @@ function HabitEditor(props: { habitId: string | null; template?: Template; close
           <input class="input" placeholder="page, minute, push-up…" aria-label="Smallest unit: what it counts" value={d.minUnit} onInput={(e) => set({ minUnit: (e.target as HTMLInputElement).value })} />
         </div>
         <p class="muted small">The least you can do on a hard day and still keep going.</p>
+      </section>
+
+      <section class="ed-group">
+        <span class="ed-label">
+          Journal <span class="ed-optional">optional</span>
+        </span>
+        <Segmented
+          label="Writing that completes this habit"
+          value={d.journalLink}
+          onChange={(journalLink) => set({ journalLink })}
+          options={[
+            { value: 'off', label: 'Off' },
+            { value: 'journal', label: 'Journal' },
+            { value: 'all', label: 'All writing' },
+          ]}
+        />
+        <p class="muted small">
+          {d.journalLink === 'off'
+            ? 'Writing does not mark this habit done.'
+            : d.journalLink === 'journal'
+              ? 'Writing a journal entry marks this habit done for that day. Deleting the entry takes the mark back.'
+              : 'Writing a journal entry or a note on any habit marks this habit done for that day. Deleting it takes the mark back.'}
+        </p>
       </section>
 
       <section class="ed-group">

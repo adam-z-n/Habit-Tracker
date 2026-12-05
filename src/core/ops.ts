@@ -29,6 +29,7 @@ export interface HabitInput {
   fields?: FieldDef[];
   minimum?: Habit['minimum'];
   todoListIds?: string[];
+  journalLink?: Habit['journalLink'];
 }
 
 export function createHabit(data: AppData, input: HabitInput, clock: Clock): Habit {
@@ -46,6 +47,7 @@ export function createHabit(data: AppData, input: HabitInput, clock: Clock): Hab
     minimum: input.minimum ?? null,
     fields: input.fields ?? [],
     todoListIds: input.todoListIds ?? [],
+    journalLink: input.journalLink ?? 'off',
     createdAt: clock.now,
     updatedAt: clock.now,
   };
@@ -100,6 +102,7 @@ export interface RecordInput {
   values?: RecordValue[];
   note?: string;
   todoId?: string;
+  journalId?: string;
 }
 
 export function logRecord(data: AppData, input: RecordInput, clock: Clock): ActivityRecord {
@@ -115,6 +118,7 @@ export function logRecord(data: AppData, input: RecordInput, clock: Clock): Acti
     values: input.values ?? [],
     note: input.note ?? '',
     ...(input.todoId ? { todoId: input.todoId } : {}),
+    ...(input.journalId ? { journalId: input.journalId } : {}),
     createdAt: clock.now,
     updatedAt: clock.now,
   };
@@ -222,16 +226,25 @@ export function saveJournal(data: AppData, input: { id?: string; kind?: JournalE
   const existing = input.id ? data.journal.find((j) => j.id === input.id) : undefined;
   if (existing) {
     Object.assign(existing, { kind, date: input.date, text: input.text, mood: input.mood, habitIds: input.habitIds, updatedAt: clock.now });
+    // Moving an entry to another day moves the check marks it made.
+    for (const rec of data.records) if (rec.journalId === existing.id && rec.date !== existing.date) Object.assign(rec, { date: existing.date, updatedAt: clock.now });
     return existing;
   }
   const entry: JournalEntry = { id: newId(), kind, date: input.date, text: input.text, mood: input.mood, habitIds: input.habitIds, createdAt: clock.now, updatedAt: clock.now };
   data.journal.push(entry);
+  // A new entry completes, for its day, every active habit linked to that kind of writing.
+  for (const habit of data.habits) {
+    if (habit.status !== 'active') continue;
+    if (habit.journalLink === 'all' || (habit.journalLink === 'journal' && kind === 'journal')) logRecord(data, { habitId: habit.id, date: entry.date, journalId: entry.id }, clock);
+  }
   return entry;
 }
 
 export function deleteJournal(data: AppData, id: string, clock: Clock): void {
   data.journal = data.journal.filter((j) => j.id !== id);
   bury(data, id, clock);
+  // Deleting an entry takes back the check marks it made.
+  for (const rec of data.records.filter((r) => r.journalId === id)) deleteRecord(data, rec.id, clock);
 }
 
 /** Replaces a habit's reminders with the edited list. */
@@ -285,7 +298,7 @@ export function deleteTodoList(data: AppData, id: string, clock: Clock): void {
 }
 
 export function addTodo(data: AppData, listId: string, text: string, clock: Clock): TodoItem {
-  const item: TodoItem = { id: newId(), listId, text: text.trim(), done: false, doneAt: null, order: nextOrder(data.todos.filter((t) => t.listId === listId)), createdAt: clock.now, updatedAt: clock.now };
+  const item: TodoItem = { id: newId(), listId, text: text.trim(), done: false, doneAt: null, starred: false, order: nextOrder(data.todos.filter((t) => t.listId === listId)), createdAt: clock.now, updatedAt: clock.now };
   data.todos.push(item);
   return item;
 }
@@ -295,7 +308,8 @@ export function updateTodo(data: AppData, id: string, patch: { text?: string; do
   if (!item) return;
   if (patch.text !== undefined && patch.text.trim() !== item.text) Object.assign(item, { text: patch.text.trim(), updatedAt: clock.now });
   if (patch.done !== undefined && patch.done !== item.done) {
-    Object.assign(item, { done: patch.done, doneAt: patch.done ? clock.now : null, updatedAt: clock.now });
+    // Ticking a to-do off also frees its star.
+    Object.assign(item, { done: patch.done, doneAt: patch.done ? clock.now : null, updatedAt: clock.now, ...(patch.done ? { starred: false } : {}) });
     if (patch.done) {
       // Ticking off an item completes today for every active habit linked to its list.
       for (const habit of data.habits) {
@@ -306,6 +320,29 @@ export function updateTodo(data: AppData, id: string, patch: { text?: string; do
       for (const rec of data.records.filter((r) => r.todoId === item.id)) deleteRecord(data, rec.id, clock);
     }
   }
+}
+
+export const MAX_STARRED = 5;
+
+/** Open, starred to-dos across all lists, in the order they were starred. */
+export function starredTodos(data: AppData): TodoItem[] {
+  return data.todos.filter((t) => t.starred && !t.done);
+}
+
+/**
+ * Stars or unstars a to-do. At most five open to-dos are starred at once, across all lists; returns false
+ * (and changes nothing) when starring would go past that, or when the to-do is done. A newly starred to-do
+ * goes to the end of the starred list; `keepPlace` (for undo) leaves it where it was.
+ */
+export function setTodoStar(data: AppData, id: string, starred: boolean, clock: Clock, keepPlace = false): boolean {
+  const item = data.todos.find((t) => t.id === id);
+  if (!item) return false;
+  if (item.starred === starred) return true;
+  if (starred && (item.done || starredTodos(data).length >= MAX_STARRED)) return false;
+  // Moving to the end keeps the starred list in the order things were starred.
+  if (starred && !keepPlace) data.todos = [...data.todos.filter((t) => t.id !== id), item];
+  Object.assign(item, { starred, updatedAt: clock.now });
+  return true;
 }
 
 export function deleteTodo(data: AppData, id: string, clock: Clock): void {

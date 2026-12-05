@@ -8,9 +8,9 @@ it in an envelope:
   "format": "habit-tracker-backup",
   "formatVersion": 1,
   "exportedAt": "2026-11-15T14:03:22.120Z",
-  "appVersion": "0.5.0",
+  "appVersion": "0.6.0",
   "timeZone": "America/New_York",
-  "data": { "schemaVersion": 5, "habits": [], "activityTypes": [], "records": [], "journal": [], "reminders": [], "todoLists": [], "todos": [], "settings": {}, "deleted": [] }
+  "data": { "schemaVersion": 6, "habits": [], "activityTypes": [], "records": [], "journal": [], "reminders": [], "todoLists": [], "todos": [], "settings": {}, "deleted": [] }
 }
 ```
 
@@ -22,7 +22,8 @@ Schema versions: 1 was the first; 2 added `kind` to journal entries (older entri
 `todoLists` and `todos`, the optional `amount` and `unit` of `minimum`, and moved habits whose color was on the
 pre-0.3 palette to the matching softer color (`OLD_COLORS` to `SOFT_COLORS` in `src/core/importer.ts`; other
 colors are left alone); 4 gave each to-do list a `color`, assigned in list order from the habit palette; 5 added `todoListIds` to habits
-(empty for older habits) and the optional `todoId` to records.
+(empty for older habits) and the optional `todoId` to records; 6 added `starred` to to-dos (false for older ones), `journalLink` to habits (`off` for older ones) and the
+optional `journalId` to records.
 
 ## Conventions
 
@@ -36,18 +37,18 @@ colors are left alone); 4 gave each to-do list a `color`, assigned in list order
 
 | Entity | Key fields |
 | --- | --- |
-| `habits[]` | `id`, `name`, `description`, `icon`, `color`, `category`, `startDate`, `status` (`active`, `paused`, `archived`), `order`, `goals[]`, `minimum`, `fields[]`, `todoListIds[]` (to-do lists whose items complete the habit) |
+| `habits[]` | `id`, `name`, `description`, `icon`, `color`, `category`, `startDate`, `status` (`active`, `paused`, `archived`), `order`, `goals[]`, `minimum`, `fields[]`, `todoListIds[]` (to-do lists whose items complete the habit), `journalLink` (`off`, `journal`: journal entries complete it, `all`: entries and notes on any habit do) |
 | `habits[].goals[]` | `from` (day), `frequency`, `target`. A habit's goal history; the last entry is the current goal. Each day is judged by the goal in effect on that day. |
 | `frequency` | `{type:"daily"}`, `{type:"weekdays",days:[0-6]}` (0 is Sunday), `{type:"perWeek",times}`, `{type:"perMonth",times}`, `{type:"interval",every}` (every N days from the start date) |
 | `target` | `{fieldId, amount}`: an amount to reach each day, summed over one number field. Or `null`. |
 | `minimum` | `{label, countsAsComplete, amount?, unit?}`: the smallest-unit version of the habit, e.g. `amount` 1 and `unit` "page", with `label` "1 page". Older data may have only `label`. Or `null`. |
 | `habits[].fields[]` | Measurements: `id`, `name`, `kind` (`number`, `choice`, `text`), `unit`, `precision`, `options[]`, `required`, `archived` |
 | `activityTypes[]` | `id`, `habitId`, `name`, `icon`, `color`, `fieldIds` (which fields it uses; `null` is all), `defaults` (values for one-tap logging), `order`, `archived` |
-| `records[]` | One activity event: `id`, `habitId`, `activityTypeId` (or `null`), `date`, `time`, `tz`, `level` (`full` or `min`), `values[]` (`{fieldId, value, unit}`), `note`, `todoId` (set when ticking off that to-do made the record; unticking it deletes the record) |
+| `records[]` | One activity event: `id`, `habitId`, `activityTypeId` (or `null`), `date`, `time`, `tz`, `level` (`full` or `min`), `values[]` (`{fieldId, value, unit}`), `note`, `todoId` (set when ticking off that to-do made the record; unticking it deletes the record), `journalId` (set when saving that journal entry or note made the record; deleting it deletes the record, and moving it to another day moves the record) |
 | `journal[]` | `id`, `kind` (`journal`, or `note` for a note about one habit, whose id is then the only entry in `habitIds`), `date`, `text`, `mood` (1–5 or `null`), `habitIds[]` |
 | `reminders[]` | `id`, `habitId`, `time`, `days[]`, `text`, `enabled`. Kept for older data; since 0.3.0 the app no longer shows or edits reminders. |
 | `todoLists[]` | `id`, `name`, `color` (one of the habit colors), `order` |
-| `todos[]` | `id`, `listId`, `text`, `done`, `doneAt` (timestamp or `null`), `order`. Deleting a list deletes its items. |
+| `todos[]` | `id`, `listId`, `text`, `done`, `doneAt` (timestamp or `null`), `starred` (at most five open to-dos across all lists; ticking one off clears it), `order`. Deleting a list deletes its items. |
 | `settings` | `theme`, `accent`, `weekStart`, `distanceUnit`, `timeFormat`, `detail` |
 | `deleted[]` | `{id, at}`: remembers deletions so merging an older backup does not bring items back |
 
