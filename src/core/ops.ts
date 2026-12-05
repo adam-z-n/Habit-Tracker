@@ -29,6 +29,7 @@ export interface HabitInput {
   fields?: FieldDef[];
   minimum?: Habit['minimum'];
   todoListIds?: string[];
+  journalLink?: Habit['journalLink'];
 }
 
 export function createHabit(data: AppData, input: HabitInput, clock: Clock): Habit {
@@ -46,6 +47,7 @@ export function createHabit(data: AppData, input: HabitInput, clock: Clock): Hab
     minimum: input.minimum ?? null,
     fields: input.fields ?? [],
     todoListIds: input.todoListIds ?? [],
+    journalLink: input.journalLink ?? 'off',
     createdAt: clock.now,
     updatedAt: clock.now,
   };
@@ -100,6 +102,7 @@ export interface RecordInput {
   values?: RecordValue[];
   note?: string;
   todoId?: string;
+  journalId?: string;
 }
 
 export function logRecord(data: AppData, input: RecordInput, clock: Clock): ActivityRecord {
@@ -115,6 +118,7 @@ export function logRecord(data: AppData, input: RecordInput, clock: Clock): Acti
     values: input.values ?? [],
     note: input.note ?? '',
     ...(input.todoId ? { todoId: input.todoId } : {}),
+    ...(input.journalId ? { journalId: input.journalId } : {}),
     createdAt: clock.now,
     updatedAt: clock.now,
   };
@@ -222,16 +226,25 @@ export function saveJournal(data: AppData, input: { id?: string; kind?: JournalE
   const existing = input.id ? data.journal.find((j) => j.id === input.id) : undefined;
   if (existing) {
     Object.assign(existing, { kind, date: input.date, text: input.text, mood: input.mood, habitIds: input.habitIds, updatedAt: clock.now });
+    // Moving an entry to another day moves the check marks it made.
+    for (const rec of data.records) if (rec.journalId === existing.id && rec.date !== existing.date) Object.assign(rec, { date: existing.date, updatedAt: clock.now });
     return existing;
   }
   const entry: JournalEntry = { id: newId(), kind, date: input.date, text: input.text, mood: input.mood, habitIds: input.habitIds, createdAt: clock.now, updatedAt: clock.now };
   data.journal.push(entry);
+  // A new entry completes, for its day, every active habit linked to that kind of writing.
+  for (const habit of data.habits) {
+    if (habit.status !== 'active') continue;
+    if (habit.journalLink === 'all' || (habit.journalLink === 'journal' && kind === 'journal')) logRecord(data, { habitId: habit.id, date: entry.date, journalId: entry.id }, clock);
+  }
   return entry;
 }
 
 export function deleteJournal(data: AppData, id: string, clock: Clock): void {
   data.journal = data.journal.filter((j) => j.id !== id);
   bury(data, id, clock);
+  // Deleting an entry takes back the check marks it made.
+  for (const rec of data.records.filter((r) => r.journalId === id)) deleteRecord(data, rec.id, clock);
 }
 
 /** Replaces a habit's reminders with the edited list. */
