@@ -235,21 +235,70 @@ export function TodoScreen() {
   return <ListView list={list} lists={lists} show={setShown} />;
 }
 
+// Whether the overview shows every list's to-dos. A display preference for this device, not app data.
+const EXPANDED_KEY = 'habits:todo-expanded';
+function loadExpanded(): boolean {
+  try {
+    return localStorage.getItem(EXPANDED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+const EXPAND = 'M7 9.5l5-5 5 5M7 14.5l5 5 5-5';
+const COLLAPSE = 'M7 4.5l5 5 5-5M7 19.5l5-5 5 5';
+
 function Overview(props: { lists: TodoList[]; open: (id: string) => void }) {
   const { data } = useData();
+  const [expanded, setExpandedState] = useState(loadExpanded);
+  const setExpanded = (next: boolean) => {
+    setExpandedState(next);
+    try {
+      localStorage.setItem(EXPANDED_KEY, next ? '1' : '0');
+    } catch {
+      /* the choice just won't be remembered */
+    }
+  };
   return (
     <div class="screen calm">
       <header class="calm-top">
         <h1 class="calm-title">To-do</h1>
-        <button class="plain-btn" aria-label="New list" onClick={() => newList(props.open)}>
-          <Icon d={PLUS} size={26} />
-        </button>
+        <div class="top-actions">
+          {props.lists.length > 0 && (
+            <button class="plain-btn" aria-pressed={expanded} aria-label={expanded ? 'Collapse lists' : 'Expand all lists'} onClick={() => setExpanded(!expanded)}>
+              <Icon d={expanded ? COLLAPSE : EXPAND} size={24} />
+            </button>
+          )}
+          <button class="plain-btn" aria-label="New list" onClick={() => newList(props.open)}>
+            <Icon d={PLUS} size={26} />
+          </button>
+        </div>
       </header>
       <Starred lists={props.lists} open={props.open} />
       {props.lists.length ? (
         <ul class="lists">
           {props.lists.map((l) => {
             const n = openCount(data.todos, l.id);
+            if (expanded) {
+              const items = data.todos.filter((t) => t.listId === l.id && !t.done).sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt));
+              return (
+                <li key={l.id}>
+                  <div class="list-card expanded" style={{ '--c': l.color }}>
+                    <button class="list-head" aria-label={`Open ${l.name}`} onClick={() => props.open(l.id)}>
+                      <span class="list-name">{l.name}</span>
+                      <span class="list-count">{n ? `${n} to-do${n === 1 ? '' : 's'}` : 'All done'}</span>
+                    </button>
+                    {items.length > 0 && (
+                      <ul class="tlist card-items">
+                        {items.map((item) => (
+                          <TodoRow key={item.id} item={item} />
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </li>
+              );
+            }
             return (
               <li key={l.id}>
                 <button class="list-card" style={{ '--c': l.color }} onClick={() => props.open(l.id)}>
