@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.1
+
+- To-do: a new toggle next to + on the home page expands every list, showing its open to-dos inside its
+  colored card. They can be ticked off, starred and opened in full there; tap a list's name to open it.
+  Tap the toggle again to collapse. The choice is remembered on this device.
+
 ## 0.6.0
 
 - To-do: star up to five to-dos in total, from any lists, with the ☆ on each open to-do. Starred to-dos show
