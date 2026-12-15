@@ -45,6 +45,8 @@ later. README, `docs/DATA_FORMAT.md`, `docs/GOOGLE_SHEETS.md`, `docs/ROADMAP.md`
 - Journal habits (`habit.journalLink`: `off`, `journal`, `all`): `saveJournal` adds a record with `journalId` for
   each active linked habit when an entry is created, moves those records when its date changes, and
   `deleteJournal` deletes them. Like the to-do links, this lives in `ops.ts`.
+- The To-do home page can expand every list in place (`habits:todo-expanded` in localStorage, a device
+  preference, not app data); the expanded cards reuse `TodoRow`.
 - Starred to-dos: `setTodoStar` in `ops.ts` enforces at most `MAX_STARRED` (5) open starred to-dos across all
   lists; `starredTodos` gives them in the order starred; ticking one off clears its star.
 - Journal entries have `kind` `journal` or `note` (a note has exactly one habit in `habitIds`). Deleting a
