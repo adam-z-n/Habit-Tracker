@@ -1,4 +1,4 @@
-import type { ActivityRecord, ActivityType, AppData, Day, FieldDef, Frequency, Goal, Habit, JournalEntry, RecordValue, Reminder, Target, TodoItem, TodoList } from './types';
+import type { ActivityRecord, ActivityType, AppData, Day, FieldDef, Frequency, Goal, GoalStep, Habit, JournalEntry, RecordValue, Reminder, Target, TodoItem, TodoList, YearGoal, YearGoalKind } from './types';
 import { SOFT_COLORS } from './importer';
 import { currentGoal } from './stats';
 
@@ -221,7 +221,7 @@ export function duplicateHabit(data: AppData, id: string, clock: Clock): Habit |
   return copy;
 }
 
-export function saveJournal(data: AppData, input: { id?: string; kind?: JournalEntry['kind']; date: Day; text: string; mood: number | null; habitIds: string[] }, clock: Clock): JournalEntry {
+export function saveJournal(data: AppData, input: { id?: string; kind?: JournalEntry['kind']; date: Day; text: string; mood: number | null; habitIds: string[]; checkin?: string | null }, clock: Clock): JournalEntry {
   const kind = input.kind ?? 'journal';
   const existing = input.id ? data.journal.find((j) => j.id === input.id) : undefined;
   if (existing) {
@@ -230,7 +230,7 @@ export function saveJournal(data: AppData, input: { id?: string; kind?: JournalE
     for (const rec of data.records) if (rec.journalId === existing.id && rec.date !== existing.date) Object.assign(rec, { date: existing.date, updatedAt: clock.now });
     return existing;
   }
-  const entry: JournalEntry = { id: newId(), kind, date: input.date, text: input.text, mood: input.mood, habitIds: input.habitIds, createdAt: clock.now, updatedAt: clock.now };
+  const entry: JournalEntry = { id: newId(), kind, date: input.date, text: input.text, mood: input.mood, habitIds: input.habitIds, checkin: input.checkin ?? null, createdAt: clock.now, updatedAt: clock.now };
   data.journal.push(entry);
   // A new entry completes, for its day, every active habit linked to that kind of writing.
   for (const habit of data.habits) {
@@ -375,4 +375,96 @@ export function deleteTodo(data: AppData, id: string, clock: Clock): void {
   const before = data.todos.length;
   data.todos = data.todos.filter((t) => t.id !== id);
   if (data.todos.length !== before) bury(data, id, clock);
+}
+
+// ---- Goals for the year ----
+
+export interface GoalInput {
+  title: string;
+  color: string;
+  kind: YearGoalKind;
+  habitId?: string | null;
+  todoListId?: string | null;
+  target?: number | null;
+  unit?: string;
+  /** Step texts, in order. Existing steps are matched by text so their ticks are kept. */
+  steps?: string[];
+}
+
+function applyGoal(goal: YearGoal, input: GoalInput): void {
+  const uses = (kinds: YearGoalKind[]) => kinds.includes(input.kind);
+  goal.title = input.title;
+  goal.color = input.color;
+  goal.kind = input.kind;
+  goal.habitId = uses(['habit', 'habitShare']) ? input.habitId ?? null : null;
+  goal.todoListId = uses(['todo']) ? input.todoListId ?? null : null;
+  goal.target = uses(['habit', 'habitShare', 'todo', 'count']) ? input.target ?? null : null;
+  goal.unit = input.kind === 'count' ? (input.unit ?? '').trim() : '';
+  if (input.kind === 'steps') {
+    const old = [...goal.steps];
+    goal.steps = (input.steps ?? [])
+      .map((t) => t.trim())
+      .filter(Boolean)
+      .map((text): GoalStep => {
+        const i = old.findIndex((s) => s.text === text);
+        return i >= 0 ? old.splice(i, 1)[0] : { id: newId(), text, doneOn: null };
+      });
+  }
+}
+
+export function createGoal(data: AppData, year: number, input: GoalInput, clock: Clock): YearGoal {
+  const goal: YearGoal = {
+    id: newId(),
+    year,
+    title: '',
+    color: '',
+    order: data.goals.filter((g) => g.year === year).reduce((max, g) => Math.max(max, g.order), -1) + 1,
+    kind: input.kind,
+    habitId: null,
+    todoListId: null,
+    target: null,
+    unit: '',
+    log: [],
+    steps: [],
+    createdAt: clock.now,
+    updatedAt: clock.now,
+  };
+  applyGoal(goal, input);
+  data.goals.push(goal);
+  return goal;
+}
+
+/** Edits a goal. Its +1s and ticked steps are kept even if the way it is tracked changes. */
+export function updateGoal(data: AppData, id: string, input: GoalInput, clock: Clock): void {
+  const goal = data.goals.find((g) => g.id === id);
+  if (!goal) return;
+  applyGoal(goal, input);
+  goal.updatedAt = clock.now;
+}
+
+export function deleteGoal(data: AppData, id: string, clock: Clock): void {
+  const before = data.goals.length;
+  data.goals = data.goals.filter((g) => g.id !== id);
+  if (data.goals.length !== before) bury(data, id, clock);
+}
+
+/** +1 (or -1, which takes back the latest) on a number goal. */
+export function bumpGoal(data: AppData, id: string, by: 1 | -1, clock: Clock): void {
+  const goal = data.goals.find((g) => g.id === id);
+  if (!goal) return;
+  if (by === 1) goal.log = [...goal.log, clock.today];
+  else if (goal.log.length) {
+    const sorted = [...goal.log].sort();
+    sorted.pop();
+    goal.log = sorted;
+  } else return;
+  goal.updatedAt = clock.now;
+}
+
+export function toggleGoalStep(data: AppData, goalId: string, stepId: string, clock: Clock): void {
+  const goal = data.goals.find((g) => g.id === goalId);
+  const step = goal?.steps.find((s) => s.id === stepId);
+  if (!goal || !step) return;
+  step.doneOn = step.doneOn ? null : clock.today;
+  goal.updatedAt = clock.now;
 }

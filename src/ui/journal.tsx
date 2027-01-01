@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { deleteJournal, saveJournal } from '../core/ops';
+import { MONTH_LONG } from '../core/dates';
 import type { Day, Habit, JournalEntry } from '../core/types';
 import { Icon, longDay, PLUS, TitleMenu, type MenuItem } from './common';
 import { confirmSheet, openSheet } from './sheet';
@@ -25,7 +26,10 @@ function EntryRow(props: { entry: JournalEntry; today: Day }) {
   return (
     <li>
       <button class="jrow" onClick={() => openJournalEditor(entry, props.today)}>
-        <span class="jdate">{longDay(entry.date, props.today)}</span>
+        <span class="jdate">
+          {entry.checkin ? `${MONTH_LONG[Number(entry.checkin.slice(5)) - 1]} check-in · ` : ''}
+          {longDay(entry.date, props.today)}
+        </span>
         {entry.text && <span class="jtext">{entry.text}</span>}
       </button>
     </li>
@@ -70,24 +74,38 @@ export function JournalScreen(props: { today: Day }) {
   );
 }
 
-export function openJournalEditor(entry: JournalEntry | null, today: Day, preset?: { kind: Kind; habitId?: string }): void {
-  openSheet(entry ? 'Journal entry' : 'New journal entry', (close) => <WritePage entry={entry} today={today} preset={preset} close={close} />, { page: true });
+/** What a new entry starts with: its kind and habit, and for a goal check-in, its month and opening text. */
+export interface Preset {
+  kind: Kind;
+  habitId?: string;
+  text?: string;
+  checkin?: string;
+}
+
+export function openJournalEditor(entry: JournalEntry | null, today: Day, preset?: Preset): void {
+  openSheet(entry ? 'Journal entry' : preset?.checkin ? 'Goal check-in' : 'New journal entry', (close) => <WritePage entry={entry} today={today} preset={preset} close={close} />, { page: true });
 }
 
 /** The writing page: the date, Cancel and Save, and the page itself. */
-function WritePage(props: { entry: JournalEntry | null; today: Day; preset?: { kind: Kind; habitId?: string }; close: () => void }) {
+function WritePage(props: { entry: JournalEntry | null; today: Day; preset?: Preset; close: () => void }) {
   const { data } = useData();
   const { entry } = props;
   const kind: Kind = entry?.kind ?? props.preset?.kind ?? 'journal';
   const habitIds = entry?.habitIds ?? (props.preset?.habitId ? [props.preset.habitId] : []);
   const habit = kind === 'note' ? data.habits.find((h) => h.id === habitIds[0]) : undefined;
   const [date, setDate] = useState(entry?.date ?? props.today);
-  const [text, setText] = useState(entry?.text ?? '');
+  const start = entry?.text ?? props.preset?.text ?? '';
+  const checkin = entry?.checkin ?? props.preset?.checkin ?? null;
+  const [text, setText] = useState(start);
   const area = useRef<HTMLTextAreaElement>(null);
-  const dirty = text !== (entry?.text ?? '') || date !== (entry?.date ?? props.today);
+  const dirty = text !== start || date !== (entry?.date ?? props.today);
 
   useEffect(() => {
-    if (!entry) area.current?.focus();
+    if (entry || !area.current) return;
+    area.current.focus();
+    // A check-in starts with a line per goal: put the cursor at the end of the first.
+    const end = start.indexOf('\n');
+    if (start) area.current.setSelectionRange(end < 0 ? start.length : end, end < 0 ? start.length : end);
   }, []);
 
   const cancel = () => {
@@ -96,7 +114,7 @@ function WritePage(props: { entry: JournalEntry | null; today: Day; preset?: { k
   };
   const save = () => {
     if (!text.trim()) return;
-    mutate((d, c) => void saveJournal(d, { id: entry?.id, kind, date, text: text.trim(), mood: entry?.mood ?? null, habitIds }, c));
+    mutate((d, c) => void saveJournal(d, { id: entry?.id, kind, date, text: text.trim(), mood: entry?.mood ?? null, habitIds, checkin }, c));
     props.close();
   };
 
@@ -112,7 +130,7 @@ function WritePage(props: { entry: JournalEntry | null; today: Day; preset?: { k
           <button class="text-btn" onClick={cancel}>
             Cancel
           </button>
-          <button class="text-btn strong" disabled={!text.trim() || (!!entry && !dirty)} onClick={save}>
+          <button class="text-btn strong" disabled={!text.trim() || !dirty} onClick={save}>
             Save
           </button>
         </div>

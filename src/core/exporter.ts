@@ -111,8 +111,8 @@ export function tables(data: AppData, weekStartsOn: number = data.settings.weekS
 
   const journal: Table = {
     name: 'journal_entries',
-    header: ['id', 'kind', 'date', 'mood', 'text', 'habit_ids', 'created_at', 'updated_at'],
-    rows: [...data.journal].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)).map((j) => [j.id, j.kind, j.date, j.mood ?? '', j.text, j.habitIds.join(' '), j.createdAt, j.updatedAt]),
+    header: ['id', 'kind', 'date', 'mood', 'text', 'habit_ids', 'created_at', 'updated_at', 'checkin'],
+    rows: [...data.journal].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)).map((j) => [j.id, j.kind, j.date, j.mood ?? '', j.text, j.habitIds.join(' '), j.createdAt, j.updatedAt, j.checkin ?? '']),
   };
 
   const listById = new Map(data.todoLists.map((l) => [l.id, l]));
@@ -129,7 +129,15 @@ export function tables(data: AppData, weekStartsOn: number = data.settings.weekS
       .map((t) => [t.id, t.listId, listById.get(t.listId)?.name ?? '', t.text, String(t.done), t.doneAt ?? '', t.order, t.createdAt, t.updatedAt, String(!!t.starred), String(!!t.cleared)]),
   };
 
-  return [habits, activityTypes, records, completions, journal, todoLists, todoItems];
+  const goals: Table = {
+    name: 'goals',
+    header: ['id', 'year', 'title', 'kind', 'habit_id', 'todo_list_id', 'target', 'unit', 'plus_ones', 'steps', 'color', 'order', 'created_at', 'updated_at'],
+    rows: [...data.goals]
+      .sort((a, b) => a.year - b.year || a.order - b.order || a.id.localeCompare(b.id))
+      .map((g) => [g.id, g.year, g.title, g.kind, g.habitId ?? '', g.todoListId ?? '', g.target ?? '', g.unit, [...g.log].sort().join(' '), g.steps.map((s) => `${s.doneOn ? '[x]' : '[ ]'} ${s.text}`).join('\n'), g.color, g.order, g.createdAt, g.updatedAt]),
+  };
+
+  return [habits, activityTypes, records, completions, journal, todoLists, todoItems, goals];
 }
 
 function csvCell(value: string | number): string {

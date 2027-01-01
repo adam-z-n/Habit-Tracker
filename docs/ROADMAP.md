@@ -13,25 +13,15 @@ and offline.
 Simpler habits and habit editor, softer colors, a calmer journal (general journal or one habit's notes),
 and to-do lists in place of the Progress tab.
 
-## Done (0.4–0.7)
+## Done (0.4–0.8)
 
 To-do lists with colors, stars and an expand-all view; habits completed from to-do lists or by writing in
-the journal; Look back (Year tab): the last 1, 3, 6 or 12 months of habits and to-dos at a glance.
-
-## Next: goals for the year
-
-Agreed with the owner (mockups in the 0.7 discussion), in the Year tab beside Look back:
-
-- Goals for the year as soft colored cards with a progress bar and a tick for where you'd be on pace, and a
-  gentle word (on pace, a little behind, ahead). A year menu shows past years.
-- Five ways to track a goal: a habit (check marks, or share of days), a to-do list (done items), a number
-  (+1 as you go), steps (milestones), or check-ins only.
-- A monthly check-in card that opens the journal's writing page with a line per goal.
-- Goals in Look back: progress bars with the part gained in the period shown darker.
+the journal; Look back (Year tab): the last 1, 3, 6 or 12 months of habits and to-dos at a glance; goals for
+the year tied to habits, to-do lists, +1 counts or steps, with a monthly check-in and bars in Look back.
 
 ## Later (rest of phase 2)
 
-The Progress tab was removed in 0.3 at the owner's request; Look back now covers the overview. Still open:
+The Progress tab was removed in 0.3 at the owner's request; Look back and goals for the year (0.8) now cover the overview. Still open:
 
 - Monthly and annual Wrapped summaries, saved or shared as an image.
 - PDF report (habit summaries, statistics, charts, optional journal).

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.8.0
+
+- Goals for the year, in the Year tab beside Look back (switch between them at the top). Each goal is a soft
+  colored card with a bar that fills through the year, a thin mark where a steady pace would be by today, and
+  a word on how it's going: Ahead, On pace, A little behind, or Done. The year menu shows other years.
+- Five ways to track a goal: a habit (the number of times, or the share of days), a to-do list (to-dos ticked
+  off that year), a number you raise with +1 on the card, steps to tick off, or check-ins only. Tap a goal
+  for −1, its steps, its past check-ins, and Edit.
+- Monthly check-in: from the 24th (and in the first three days of the next month) a card asks for a few
+  words on each goal and opens the journal's writing page with a line per goal. A check-in-only goal shows
+  what you last wrote about it.
+- Look back shows this year's goals as bars, with the part gained in the chosen period darker.
+- Data: schema version 8 adds `goals` and marks journal entries written as a check-in; older data is upgraded
+  on load. The CSV export and Google Sheet gain a `goals` table.
+
 ## 0.7.0
 
 - Look back, in a new Year tab: how the last 1, 3, 6 or 12 months went. One sentence with the share of

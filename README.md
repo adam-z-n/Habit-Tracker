@@ -1,13 +1,15 @@
 # Habits
 
 A personal habit tracker that runs in the browser and installs to the phone's Home Screen: a quiet weekly
-view of your habits, a journal, and to-do lists.
+view of your habits, a journal, to-do lists, and goals for the year.
 
 - **Habits** – each habit across the week. Tap a day to mark it done; tap the name for Add note, Stats and
   Edit. Stats shows the streaks and a month calendar.
 - **To-do** – several named lists; tick items off into a Done section.
 - **Journal** – the general journal, or the notes on one habit, chosen from the title menu.
-- **Settings** – theme, preferences, export, restore and Google Sheets backup.
+- **Year** – goals for the year (tied to a habit, a to-do list, a +1 count or steps, with a monthly
+  check-in), and Look back over the last 1, 3, 6 or 12 months.
+- **Settings** (the gear on Habits) – theme, preferences, export, restore and Google Sheets backup.
 
 Data is stored on the device. Nothing is sent anywhere unless you export it or set up the Google Sheets
 backup, which writes to a sheet you own.

@@ -22,7 +22,7 @@ describe('export', () => {
   it('writes linked tables with stable ids', () => {
     const { data, habit, run, rec } = sample();
     const all = tables(data);
-    expect(all.map((t) => t.name)).toEqual(['habits', 'activity_types', 'activity_records', 'habit_completions', 'journal_entries', 'todo_lists', 'todo_items']);
+    expect(all.map((t) => t.name)).toEqual(['habits', 'activity_types', 'activity_records', 'habit_completions', 'journal_entries', 'todo_lists', 'todo_items', 'goals']);
     const records = all[2];
     const row = records.rows[0];
     expect(row[records.header.indexOf('id')]).toBe(rec.id);

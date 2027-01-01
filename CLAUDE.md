@@ -7,10 +7,10 @@ later. README, `docs/DATA_FORMAT.md`, `docs/GOOGLE_SHEETS.md`, `docs/ROADMAP.md`
 ## Layout
 
 - `src/core` – rules with no DOM: `types.ts` (data model), `stats.ts` (completion, streaks, rates),
-  `breakdown.ts` (per-activity metrics), `lookback.ts` (Look back ranges, squares and to-do counts), `ops.ts` (all mutations), `exporter.ts`, `importer.ts` (validate,
+  `breakdown.ts` (per-activity metrics), `lookback.ts` (Look back ranges, squares and to-do counts), `goals.ts` (goal progress, pace, check-ins), `ops.ts` (all mutations), `exporter.ts`, `importer.ts` (validate,
   migrate, merge), `sheets.ts`, `periods.ts`, `units.ts`, `zip.ts`.
 - `src/ui` – Preact screens: `today.tsx` (Habits), `habitEditor.tsx`, `habitStats.tsx`, `journal.tsx`, `todo.tsx`,
-  `lookback.tsx` (Year tab), `settings.tsx` (a full page from the gear on Habits, not a tab); `common.tsx` has the palette, `TitleMenu` and line icons; `sheet.tsx` has bottom sheets and
+  `goals.tsx` (Year tab: goals and the Goals / Look back switch), `lookback.tsx` (Look back), `settings.tsx` (a full page from the gear on Habits, not a tab); `common.tsx` has the palette, `TitleMenu` and line icons; `sheet.tsx` has bottom sheets and
   full-screen pages (`{ page: true }`). `store.ts` holds the one `AppData` in localStorage (`habits:data`) and
   `mutate()` saves and redraws. Sheets settings live in `habits:sync` and are never exported.
 - `apps-script/Code.gs` – runs in the user's Google Sheet; tested through a fake in `tests/backup.test.ts`.
@@ -52,6 +52,10 @@ later. README, `docs/DATA_FORMAT.md`, `docs/GOOGLE_SHEETS.md`, `docs/ROADMAP.md`
   Look back's strongest squares mix toward `--lb-ink` (dark in light mode, light in dark mode). To-do bars are
   stacked by list in the list's color, deepened by `--lb-deep` in light mode so pale colors keep 3:1 contrast;
   legend dots use the same shade.
+- Goals for the year (`data.goals`, `YearGoal` in `types.ts`, not to be confused with a habit's `goals[]`
+  versions): progress is derived in `core/goals.ts`, never stored; only `count` (+1 days in `log`) and `steps`
+  keep their own state. A monthly check-in is a journal entry with `checkin: 'YYYY-MM'`; a goal's line in it
+  reads `Title: …`, which is how check-in-only cards find their quote.
 - Starred to-dos: `setTodoStar` in `ops.ts` enforces at most `MAX_STARRED` (5) open starred to-dos across all
   lists; `starredTodos` gives them in the order starred; ticking one off clears its star.
 - Journal entries have `kind` `journal` or `note` (a note has exactly one habit in `habitIds`). Deleting a
