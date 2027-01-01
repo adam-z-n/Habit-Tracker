@@ -247,9 +247,11 @@ describe('schema 3', () => {
     const items = all.find((t) => t.name === 'todo_items')!;
     expect(items.rows[0][items.header.indexOf('list_name')]).toBe('Shop');
 
+    // The list had a ticked-off to-do, so since schema 7 it is archived with that one kept for Look back.
     deleteTodoList(data, list.id, clockAt('2026-11-22'));
-    expect([data.todoLists.length, data.todos.length]).toEqual([0, 0]);
-    expect(mergeData(data, backup).todos).toEqual([]);
+    expect(data.todoLists.map((l) => l.archived)).toEqual([true]);
+    expect(data.todos.map((t) => [t.text, t.done, t.cleared])).toEqual([['Milk', true, true]]);
+    expect(mergeData(data, backup).todos.map((t) => t.text)).toEqual(['Milk']);
   });
 
   it('keeps notes on a deleted habit as journal entries', () => {

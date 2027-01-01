@@ -7,10 +7,10 @@ later. README, `docs/DATA_FORMAT.md`, `docs/GOOGLE_SHEETS.md`, `docs/ROADMAP.md`
 ## Layout
 
 - `src/core` – rules with no DOM: `types.ts` (data model), `stats.ts` (completion, streaks, rates),
-  `breakdown.ts` (per-activity metrics), `ops.ts` (all mutations), `exporter.ts`, `importer.ts` (validate,
+  `breakdown.ts` (per-activity metrics), `lookback.ts` (Look back ranges, squares and to-do counts), `ops.ts` (all mutations), `exporter.ts`, `importer.ts` (validate,
   migrate, merge), `sheets.ts`, `periods.ts`, `units.ts`, `zip.ts`.
 - `src/ui` – Preact screens: `today.tsx` (Habits), `habitEditor.tsx`, `habitStats.tsx`, `journal.tsx`, `todo.tsx`,
-  `settings.tsx`; `common.tsx` has the palette, `TitleMenu` and line icons; `sheet.tsx` has bottom sheets and
+  `lookback.tsx` (Year tab), `settings.tsx`; `common.tsx` has the palette, `TitleMenu` and line icons; `sheet.tsx` has bottom sheets and
   full-screen pages (`{ page: true }`). `store.ts` holds the one `AppData` in localStorage (`habits:data`) and
   `mutate()` saves and redraws. Sheets settings live in `habits:sync` and are never exported.
 - `apps-script/Code.gs` – runs in the user's Google Sheet; tested through a fake in `tests/backup.test.ts`.
@@ -47,6 +47,9 @@ later. README, `docs/DATA_FORMAT.md`, `docs/GOOGLE_SHEETS.md`, `docs/ROADMAP.md`
   `deleteJournal` deletes them. Like the to-do links, this lives in `ops.ts`.
 - The To-do home page can expand every list in place (`habits:todo-expanded` in localStorage, a device
   preference, not app data); the expanded cards reuse `TodoRow`.
+- Look back (Year tab) is computed from records and to-dos, never stored. To keep to-do history, Clear sets
+  `cleared` and deleting a list with ticked-off to-dos sets `archived`; list pickers use `visibleTodoLists`.
+  Look back's strongest squares mix toward `--lb-ink` (dark in light mode, light in dark mode).
 - Starred to-dos: `setTodoStar` in `ops.ts` enforces at most `MAX_STARRED` (5) open starred to-dos across all
   lists; `starredTodos` gives them in the order starred; ticking one off clears its star.
 - Journal entries have `kind` `journal` or `note` (a note has exactly one habit in `habitIds`). Deleting a

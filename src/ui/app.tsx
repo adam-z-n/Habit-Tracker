@@ -1,18 +1,20 @@
 import { useEffect, useState } from 'preact/hooks';
 import { localDay } from '../core/dates';
 import { JournalScreen } from './journal';
+import { LookBackScreen } from './lookback';
 import { SettingsScreen } from './settings';
 import { SheetHost } from './sheet';
 import { backupIfDue, useData } from './store';
 import { TodayScreen } from './today';
 import { TodoScreen } from './todo';
 
-type Tab = 'habits' | 'todo' | 'journal' | 'settings';
+type Tab = 'habits' | 'todo' | 'journal' | 'year' | 'settings';
 
 const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'habits', label: 'Habits', icon: 'M5 12.5l4.5 4.5L19 7.5' },
   { id: 'todo', label: 'To-do', icon: 'M10 6.5h10M10 12h10M10 17.5h10M4 6.5l1.2 1.2L7.5 5.3M4 12l1.2 1.2L7.5 10.8M4.5 17.5h2' },
   { id: 'journal', label: 'Journal', icon: 'M6 4h10a2 2 0 012 2v14H8a2 2 0 01-2-2V4zM9 9h6M9 13h6' },
+  { id: 'year', label: 'Year', icon: 'M6 21V4M6 4.5h11l-2.2 3.8L17 12H6' },
   { id: 'settings', label: 'Settings', icon: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 4.5v5M8 14.5v5' },
 ];
 
@@ -60,6 +62,7 @@ export function App() {
         {tab === 'habits' && <TodayScreen key={today} today={today} />}
         {tab === 'todo' && <TodoScreen key={todoKey} />}
         {tab === 'journal' && <JournalScreen today={today} />}
+        {tab === 'year' && <LookBackScreen today={today} />}
         {tab === 'settings' && <SettingsScreen />}
       </main>
       <nav class="tabs" aria-label="Sections">

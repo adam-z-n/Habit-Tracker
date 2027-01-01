@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.0
+
+- Look back, in a new Year tab: how the last 1, 3, 6 or 12 months went. One sentence with the share of
+  habits kept (compared with the period before, when there is a whole one to compare with); each habit as a
+  row of squares, one per week (per day for a month), darker when more of it was kept; to-dos ticked off as
+  one bar per week, with each list's total written out. Works in light and dark, with text descriptions for
+  screen readers.
+- To-do history is kept for Look back: Clear now hides ticked-off to-dos instead of deleting them, and
+  deleting a list that has ticked-off to-dos archives it (hidden everywhere else) instead of deleting them.
+  A list with nothing ticked off is still deleted outright.
+- Data: schema version 7 adds `cleared` to to-dos and `archived` to to-do lists; older data is upgraded on
+  load. The CSV export and Google Sheet gain matching columns.
+
 ## 0.6.1
 
 - To-do: a new toggle next to + on the home page expands every list, showing its open to-dos inside its
