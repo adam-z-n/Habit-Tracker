@@ -5,10 +5,11 @@ import { deleteRecord, fieldsFor, logRecord, quickValues } from '../core/ops';
 import { currentGoal, dayInfo, describeFrequency, goalOn, habitStart, isDone, isScheduled, weekProgress, recordsBetween, recordsOn, streak, unitOf, type DayStatus } from '../core/stats';
 import type { ActivityRecord, ActivityType, Day, Habit, RecordValue } from '../core/types';
 import { formatNumber } from '../core/units';
-import { Field } from './common';
+import { Field, GEAR, Icon } from './common';
 import { openHabitEditor, openManage, type Template } from './habitEditor';
 import { openHabitStats } from './habitStats';
 import { openJournalEditor } from './journal';
+import { openSettings } from './settings';
 import { confirmSheet, openSheet, toast } from './sheet';
 import { clock, mutate, useData } from './store';
 
@@ -69,6 +70,9 @@ export function TodayScreen(props: { today: Day }) {
       <header class="top">
         <h1>Habits</h1>
         <div class="top-actions">
+          <button class="icon-btn" onClick={openSettings} aria-label="Settings">
+            <Icon d={GEAR} size={20} width={1.7} />
+          </button>
           <button class="icon-btn" onClick={openManage} aria-label="Manage habits">
             ☰
           </button>

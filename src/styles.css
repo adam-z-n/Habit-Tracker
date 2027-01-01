@@ -1174,6 +1174,16 @@ textarea.input {
   background: var(--bg);
   animation: fade 0.15s ease;
 }
+.settings-page {
+  width: 100%;
+  max-width: 560px;
+  height: 100%;
+  overflow-y: auto;
+  padding: calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 32px);
+}
+.settings-page > * {
+  flex-shrink: 0;
+}
 .write {
   width: 100%;
   max-width: 560px;
@@ -1456,9 +1466,12 @@ textarea.input {
 /* Look back (Year tab) */
 :root {
   --lb-ink: #15171a;
+  /* How much of a list's own color its to-do bars keep: pale colors need deepening on a light page. */
+  --lb-deep: 65%;
 }
 :root[data-theme='dark'] {
   --lb-ink: #f4f4f2;
+  --lb-deep: 100%;
 }
 .lb-axis span.start {
   transform: translateX(-12px);
@@ -1576,11 +1589,19 @@ textarea.input {
   gap: 3px;
   height: 86px;
 }
-.lb-bars i {
+.lb-bar {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 1.5px;
   border-radius: 4px;
-  background: color-mix(in srgb, var(--text) 68%, var(--bg));
+  overflow: hidden;
+}
+/* One part per list, the biggest list at the bottom; a thin gap keeps neighbouring colors apart. */
+.lb-bar i {
+  flex-basis: 0;
+  min-height: 2px;
 }
 .lb-legend {
   display: flex;

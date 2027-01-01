@@ -5,8 +5,10 @@
 - Look back, in a new Year tab: how the last 1, 3, 6 or 12 months went. One sentence with the share of
   habits kept (compared with the period before, when there is a whole one to compare with); each habit as a
   row of squares, one per week (per day for a month), darker when more of it was kept; to-dos ticked off as
-  one bar per week, with each list's total written out. Works in light and dark, with text descriptions for
+  one bar per week, split by list in each list's color, with each list's total written out. Works in light and dark, with text descriptions for
   screen readers.
+- Settings moved off the bottom bar to a gear at the top right of the Habits screen; it opens as a full page
+  with Done to close. The bottom bar is now Habits, To-do, Journal and Year.
 - To-do history is kept for Look back: Clear now hides ticked-off to-dos instead of deleting them, and
   deleting a list that has ticked-off to-dos archives it (hidden everywhere else) instead of deleting them.
   A list with nothing ticked off is still deleted outright.

@@ -90,6 +90,8 @@ describe('to-dos in Look back', () => {
     expect(look.total).toBe(3);
     expect(look.cells).toEqual([1, 2]);
     expect(look.byList.map((l) => [l.name, l.count, l.archived])).toEqual([['Home', 2, false], ['Work', 1, true]]);
+    // Each bar is split by list, biggest list first (at the bottom).
+    expect(look.stacks.map((bar) => bar.map((part) => [part.id === home.id ? 'Home' : 'Work', part.count]))).toEqual([[['Home', 1]], [['Home', 1], ['Work', 1]]]);
   });
 });
 

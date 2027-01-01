@@ -88,6 +88,8 @@ export interface TodoLook {
   cells: number[];
   /** Per list, most first; lists deleted since are included by name. Lists with none are left out. */
   byList: { id: string; name: string; color: string; count: number; archived: boolean }[];
+  /** Each bucket split by list, in the order of byList (so the biggest list sits at the bottom of every bar). */
+  stacks: { id: string; color: string; count: number }[][];
 }
 
 /** The day a to-do was ticked off, in local time. */
@@ -97,6 +99,7 @@ const doneDay = (doneAt: string): Day => localDay(new Date(doneAt));
 export function todoLook(data: AppData, range: Range, unit: 'day' | 'week'): TodoLook {
   const cells = buckets(range, unit, data.settings.weekStart);
   const counts = cells.map(() => 0);
+  const perCell = cells.map(() => new Map<string, number>());
   const perList = new Map<string, number>();
   let total = 0;
   for (const t of data.todos) {
@@ -104,7 +107,10 @@ export function todoLook(data: AppData, range: Range, unit: 'day' | 'week'): Tod
     const day = doneDay(t.doneAt);
     if (day < range.from || day > range.to) continue;
     const i = cells.findIndex((b) => day >= b.from && day <= b.to);
-    if (i >= 0) counts[i]++;
+    if (i >= 0) {
+      counts[i]++;
+      perCell[i].set(t.listId, (perCell[i].get(t.listId) ?? 0) + 1);
+    }
     perList.set(t.listId, (perList.get(t.listId) ?? 0) + 1);
     total++;
   }
@@ -112,7 +118,8 @@ export function todoLook(data: AppData, range: Range, unit: 'day' | 'week'): Tod
     .filter((l) => perList.has(l.id))
     .map((l) => ({ id: l.id, name: l.name, color: l.color, count: perList.get(l.id)!, archived: !!l.archived }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-  return { total, cells: counts, byList };
+  const stacks = perCell.map((m) => byList.filter((l) => m.has(l.id)).map((l) => ({ id: l.id, color: l.color, count: m.get(l.id)! })));
+  return { total, cells: counts, byList, stacks };
 }
 
 /** Labels under the squares: the month where each one starts (by week), or a date every seven days (by day). */

@@ -6,7 +6,7 @@ import { useData } from './store';
 
 // Look back: how the last 1, 3, 6 or 12 months went, in one sentence and two quiet pictures.
 // Each habit is a row of squares (a square per week, or per day for a month), darker when more of it was
-// kept; to-dos are one bar per week with each list's total written out. Nothing here is stored.
+// kept; to-dos are one bar per week, split by list in the lists' colors, with each list's total written out. Nothing here is stored.
 
 // Kept while the app is open, so coming back to the tab shows the same period.
 let lastPeriod: LookbackPeriod = '3M';
@@ -31,6 +31,9 @@ function shade(color: string, v: number): string {
   // --lb-ink is near-black in light mode and near-white in dark, so the best weeks stand out in both.
   return `color-mix(in srgb, ${color} 70%, var(--lb-ink))`;
 }
+
+/** A list's color as drawn in the to-do bars: a little deeper in light mode so pale colors still show. */
+const deep = (color: string) => `color-mix(in srgb, ${color} var(--lb-deep), var(--lb-ink))`;
 
 function Axis(props: { labels: { index: number; text: string }[]; count: number }) {
   return (
@@ -123,15 +126,19 @@ export function LookBackScreen(props: { today: Day }) {
           <>
             <p class="lb-total">{todos.total} ticked off</p>
             <div class="lb-bars" role="img" aria-label={`To-dos ticked off each ${unit}: ${todos.total} in all, most from ${todos.byList[0]?.name ?? 'one list'}`}>
-              {todos.cells.map((n, i) => (
-                <i key={i} style={{ height: `${n ? Math.max(6, (n / maxBar) * 100) : 0}%` }} />
+              {todos.stacks.map((bar, i) => (
+                <span key={i} class="lb-bar" style={{ height: `${todos.cells[i] ? Math.max(6, (todos.cells[i] / maxBar) * 100) : 0}%` }}>
+                  {bar.map((part) => (
+                    <i key={part.id} style={{ flexGrow: part.count, background: deep(part.color) }} />
+                  ))}
+                </span>
               ))}
             </div>
             <Axis labels={labels} count={todos.cells.length} />
             <div class="lb-legend">
               {todos.byList.map((l) => (
                 <span key={l.id}>
-                  <i class="dot" style={{ background: l.color }} />
+                  <i class="dot" style={{ background: deep(l.color) }} />
                   {l.name}
                   {l.archived ? ' (deleted)' : ''} <b>{l.count}</b>
                 </span>
