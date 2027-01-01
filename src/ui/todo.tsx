@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { addTodo, createTodoList, deleteTodo, deleteTodoList, MAX_STARRED, nextListColor, setTodoStar, starredTodos, updateTodo, updateTodoList } from '../core/ops';
+import { addTodo, clearDone, createTodoList, deleteTodo, deleteTodoList, MAX_STARRED, nextListColor, setTodoStar, starredTodos, updateTodo, updateTodoList, visibleTodoLists } from '../core/ops';
 import type { TodoItem, TodoList } from '../core/types';
 import { CHECK, ColorPicker, Icon, PLUS, TitleMenu, type MenuItem } from './common';
 import { confirmSheet, openSheet, toast } from './sheet';
@@ -215,7 +215,7 @@ const openCount = (todos: TodoItem[], listId: string) => todos.filter((t) => t.l
 export function TodoScreen() {
   const { data } = useData();
   const [shown, setShown] = useState<string | null>(null);
-  const lists = [...data.todoLists].sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
+  const lists = visibleTodoLists(data);
   const list = shown ? lists.find((l) => l.id === shown) : undefined;
 
   // An open list tints the whole screen, the tab bar and its sheets with its color. A layout effect, so
@@ -358,7 +358,7 @@ function ListView(props: { list: TodoList; lists: TodoList[]; show: (id: string 
   const { list } = props;
   const [draft, setDraft] = useState('');
   const [showDone, setShowDone] = useState(false);
-  const items = data.todos.filter((t) => t.listId === list.id);
+  const items = data.todos.filter((t) => t.listId === list.id && !t.cleared);
   const open = items.filter((t) => !t.done).sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt));
   const done = items.filter((t) => t.done).sort((a, b) => (b.doneAt ?? '').localeCompare(a.doneAt ?? ''));
 
@@ -419,11 +419,7 @@ function ListView(props: { list: TodoList; lists: TodoList[]; show: (id: string 
               <button
                 class="text-btn muted"
                 onClick={() =>
-                  confirmSheet('Clear done to-dos?', `${done.length} ticked-off to-do${done.length === 1 ? '' : 's'} will be deleted.`, 'Clear', () =>
-                    mutate((d, c) => {
-                      for (const item of done) deleteTodo(d, item.id, c);
-                    }),
-                  )
+                  confirmSheet('Clear done to-dos?', `${done.length} ticked-off to-do${done.length === 1 ? '' : 's'} will leave this list. They still count in Look back.`, 'Clear', () => mutate((d, c) => clearDone(d, list.id, c)), false)
                 }
               >
                 Clear

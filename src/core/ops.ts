@@ -268,12 +268,12 @@ const nextOrder = (list: { order: number }[]) => list.reduce((max, x) => Math.ma
 
 /** The first habit color no list uses yet, or the next one in turn when all are taken. */
 export function nextListColor(data: AppData): string {
-  const used = new Set(data.todoLists.map((l) => l.color));
+  const used = new Set(visibleTodoLists(data).map((l) => l.color));
   return SOFT_COLORS.find((c) => !used.has(c)) ?? SOFT_COLORS[data.todoLists.length % SOFT_COLORS.length];
 }
 
 export function createTodoList(data: AppData, name: string, clock: Clock, color?: string): TodoList {
-  const list: TodoList = { id: newId(), name: name.trim() || 'To-do', color: color || nextListColor(data), order: nextOrder(data.todoLists), createdAt: clock.now, updatedAt: clock.now };
+  const list: TodoList = { id: newId(), name: name.trim() || 'To-do', color: color || nextListColor(data), archived: false, order: nextOrder(data.todoLists), createdAt: clock.now, updatedAt: clock.now };
   data.todoLists.push(list);
   return list;
 }
@@ -286,10 +286,29 @@ export function updateTodoList(data: AppData, id: string, patch: { name?: string
   if (patch.color && patch.color !== list.color) Object.assign(list, { color: patch.color, updatedAt: clock.now });
 }
 
-/** Deletes a list and everything on it, and unlinks it from habits. Records it already made are kept. */
+/** The lists people see: everything but deleted lists kept for Look back. */
+export function visibleTodoLists(data: AppData): TodoList[] {
+  return data.todoLists.filter((l) => !l.archived).sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
+}
+
+/**
+ * Deletes a list and unlinks it from habits; records it already made are kept. A list with ticked-off
+ * to-dos is archived instead (hidden everywhere but Look back) and keeps only those; its open ones go.
+ */
 export function deleteTodoList(data: AppData, id: string, clock: Clock): void {
   for (const habit of data.habits) {
     if (habit.todoListIds.includes(id)) Object.assign(habit, { todoListIds: habit.todoListIds.filter((x) => x !== id), updatedAt: clock.now });
+  }
+  const list = data.todoLists.find((l) => l.id === id);
+  if (list && data.todos.some((t) => t.listId === id && t.done)) {
+    for (const item of data.todos) {
+      if (item.listId !== id) continue;
+      if (item.done) Object.assign(item, { cleared: true, starred: false, updatedAt: clock.now });
+      else bury(data, item.id, clock);
+    }
+    data.todos = data.todos.filter((t) => t.listId !== id || t.done);
+    Object.assign(list, { archived: true, updatedAt: clock.now });
+    return;
   }
   for (const item of data.todos) if (item.listId === id) bury(data, item.id, clock);
   data.todos = data.todos.filter((t) => t.listId !== id);
@@ -298,7 +317,7 @@ export function deleteTodoList(data: AppData, id: string, clock: Clock): void {
 }
 
 export function addTodo(data: AppData, listId: string, text: string, clock: Clock): TodoItem {
-  const item: TodoItem = { id: newId(), listId, text: text.trim(), done: false, doneAt: null, starred: false, order: nextOrder(data.todos.filter((t) => t.listId === listId)), createdAt: clock.now, updatedAt: clock.now };
+  const item: TodoItem = { id: newId(), listId, text: text.trim(), done: false, doneAt: null, starred: false, cleared: false, order: nextOrder(data.todos.filter((t) => t.listId === listId)), createdAt: clock.now, updatedAt: clock.now };
   data.todos.push(item);
   return item;
 }
@@ -309,7 +328,7 @@ export function updateTodo(data: AppData, id: string, patch: { text?: string; do
   if (patch.text !== undefined && patch.text.trim() !== item.text) Object.assign(item, { text: patch.text.trim(), updatedAt: clock.now });
   if (patch.done !== undefined && patch.done !== item.done) {
     // Ticking a to-do off also frees its star.
-    Object.assign(item, { done: patch.done, doneAt: patch.done ? clock.now : null, updatedAt: clock.now, ...(patch.done ? { starred: false } : {}) });
+    Object.assign(item, { done: patch.done, doneAt: patch.done ? clock.now : null, updatedAt: clock.now, ...(patch.done ? { starred: false } : { cleared: false }) });
     if (patch.done) {
       // Ticking off an item completes today for every active habit linked to its list.
       for (const habit of data.habits) {
@@ -343,6 +362,13 @@ export function setTodoStar(data: AppData, id: string, starred: boolean, clock: 
   if (starred && !keepPlace) data.todos = [...data.todos.filter((t) => t.id !== id), item];
   Object.assign(item, { starred, updatedAt: clock.now });
   return true;
+}
+
+/** Clears a list's ticked-off to-dos from view. They are kept, hidden, so Look back still counts them. */
+export function clearDone(data: AppData, listId: string, clock: Clock): void {
+  for (const item of data.todos) {
+    if (item.listId === listId && item.done && !item.cleared) Object.assign(item, { cleared: true, updatedAt: clock.now });
+  }
 }
 
 export function deleteTodo(data: AppData, id: string, clock: Clock): void {

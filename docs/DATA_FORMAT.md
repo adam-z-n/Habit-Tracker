@@ -8,9 +8,9 @@ it in an envelope:
   "format": "habit-tracker-backup",
   "formatVersion": 1,
   "exportedAt": "2026-11-15T14:03:22.120Z",
-  "appVersion": "0.6.0",
+  "appVersion": "0.7.0",
   "timeZone": "America/New_York",
-  "data": { "schemaVersion": 6, "habits": [], "activityTypes": [], "records": [], "journal": [], "reminders": [], "todoLists": [], "todos": [], "settings": {}, "deleted": [] }
+  "data": { "schemaVersion": 7, "habits": [], "activityTypes": [], "records": [], "journal": [], "reminders": [], "todoLists": [], "todos": [], "settings": {}, "deleted": [] }
 }
 ```
 
@@ -23,7 +23,8 @@ Schema versions: 1 was the first; 2 added `kind` to journal entries (older entri
 pre-0.3 palette to the matching softer color (`OLD_COLORS` to `SOFT_COLORS` in `src/core/importer.ts`; other
 colors are left alone); 4 gave each to-do list a `color`, assigned in list order from the habit palette; 5 added `todoListIds` to habits
 (empty for older habits) and the optional `todoId` to records; 6 added `starred` to to-dos (false for older ones), `journalLink` to habits (`off` for older ones) and the
-optional `journalId` to records.
+optional `journalId` to records; 7 added `cleared` to to-dos and `archived` to to-do lists (both `false`
+for older data).
 
 ## Conventions
 
@@ -47,8 +48,8 @@ optional `journalId` to records.
 | `records[]` | One activity event: `id`, `habitId`, `activityTypeId` (or `null`), `date`, `time`, `tz`, `level` (`full` or `min`), `values[]` (`{fieldId, value, unit}`), `note`, `todoId` (set when ticking off that to-do made the record; unticking it deletes the record), `journalId` (set when saving that journal entry or note made the record; deleting it deletes the record, and moving it to another day moves the record) |
 | `journal[]` | `id`, `kind` (`journal`, or `note` for a note about one habit, whose id is then the only entry in `habitIds`), `date`, `text`, `mood` (1–5 or `null`), `habitIds[]` |
 | `reminders[]` | `id`, `habitId`, `time`, `days[]`, `text`, `enabled`. Kept for older data; since 0.3.0 the app no longer shows or edits reminders. |
-| `todoLists[]` | `id`, `name`, `color` (one of the habit colors), `order` |
-| `todos[]` | `id`, `listId`, `text`, `done`, `doneAt` (timestamp or `null`), `starred` (at most five open to-dos across all lists; ticking one off clears it), `order`. Deleting a list deletes its items. |
+| `todoLists[]` | `id`, `name`, `color` (one of the habit colors), `archived` (a deleted list kept, hidden, because it has ticked-off to-dos), `order` |
+| `todos[]` | `id`, `listId`, `text`, `done`, `doneAt` (timestamp or `null`), `starred` (at most five open to-dos across all lists; ticking one off clears it), `cleared` (ticked off and cleared from its list: hidden, kept for Look back), `order`. Deleting a list deletes its items. |
 | `settings` | `theme`, `accent`, `weekStart`, `distanceUnit`, `timeFormat`, `detail` |
 | `deleted[]` | `{id, at}`: remembers deletions so merging an older backup does not bring items back |
 

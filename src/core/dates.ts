@@ -59,6 +59,13 @@ export function addMonths(day: Day, n: number): Day {
   return fromUtc(new Date(Date.UTC(y, m - 1 + n, 1)));
 }
 
+/** The same day of the month n months away, or that month's last day when it is shorter (Mar 31 → Feb 28). */
+export function shiftMonths(day: Day, n: number): Day {
+  const [y, m, d] = day.split('-').map(Number);
+  const last = new Date(Date.UTC(y, m - 1 + n + 1, 0)).getUTCDate();
+  return fromUtc(new Date(Date.UTC(y, m - 1 + n, Math.min(d, last))));
+}
+
 export function yearStart(day: Day): Day {
   return `${day.slice(0, 4)}-01-01`;
 }

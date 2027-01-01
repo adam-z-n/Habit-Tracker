@@ -1,7 +1,7 @@
 import { useRef, useState } from 'preact/hooks';
 import { WEEKDAY_SHORT } from '../core/dates';
 import { SOFT_COLORS } from '../core/importer';
-import { createHabit, deleteHabit, makeMinimum, setGoal } from '../core/ops';
+import { createHabit, deleteHabit, makeMinimum, setGoal, visibleTodoLists } from '../core/ops';
 import { currentGoal, describeFrequency } from '../core/stats';
 import type { Frequency, Habit, HabitStatus, JournalLink } from '../core/types';
 import { ColorPicker, Segmented } from './common';
@@ -72,7 +72,7 @@ function HabitEditor(props: { habitId: string | null; template?: Template; close
   const [d, setD] = useState<Draft>(() => draftOf(habit, props.template));
   const [error, setError] = useState('');
   const set = (patch: Partial<Draft>) => setD((old) => ({ ...old, ...patch }));
-  const lists = [...data.todoLists].sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
+  const lists = visibleTodoLists(data);
 
   const save = () => {
     const name = d.name.trim();
@@ -89,7 +89,7 @@ function HabitEditor(props: { habitId: string | null; template?: Template; close
       if (!h) h = createHabit(data, { name, color: d.color, frequency }, c);
       else setGoal(h, frequency, currentGoal(h).target, c);
       // Keep only lists that still exist.
-      const todoListIds = d.todoListIds.filter((id) => data.todoLists.some((l) => l.id === id));
+      const todoListIds = d.todoListIds.filter((id) => data.todoLists.some((l) => l.id === id && !l.archived));
       Object.assign(h, { name, color: d.color, status: d.status, minimum, todoListIds, journalLink: d.journalLink, updatedAt: c.now });
     });
     props.close();

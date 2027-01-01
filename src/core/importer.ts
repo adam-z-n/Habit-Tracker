@@ -32,6 +32,9 @@ export function migrate(data: AppData): AppData {
   // Version 6 lets to-dos be starred, and habits be completed by writing.
   for (const item of out.todos) item.starred ??= false;
   for (const habit of out.habits) habit.journalLink ??= 'off';
+  // Version 7 keeps cleared to-dos and deleted lists (hidden) so Look back can count them.
+  for (const item of out.todos) item.cleared ??= false;
+  for (const list of out.todoLists) list.archived ??= false;
   if (out.schemaVersion < 4) {
     // Version 4 gives each to-do list a color, taken in turn from the habit palette.
     [...out.todoLists].sort((a, b) => a.order - b.order || a.id.localeCompare(b.id)).forEach((list, i) => (list.color ??= SOFT_COLORS[i % SOFT_COLORS.length]));

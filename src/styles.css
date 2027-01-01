@@ -1174,6 +1174,16 @@ textarea.input {
   background: var(--bg);
   animation: fade 0.15s ease;
 }
+.settings-page {
+  width: 100%;
+  max-width: 560px;
+  height: 100%;
+  overflow-y: auto;
+  padding: calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 32px);
+}
+.settings-page > * {
+  flex-shrink: 0;
+}
 .write {
   width: 100%;
   max-width: 560px;
@@ -1451,4 +1461,162 @@ textarea.input {
 }
 .card-items .tcheck {
   border-color: rgba(21, 23, 26, 0.45);
+}
+
+/* Look back (Year tab) */
+:root {
+  --lb-ink: #15171a;
+  /* How much of a list's own color its to-do bars keep: pale colors need deepening on a light page. */
+  --lb-deep: 65%;
+}
+:root[data-theme='dark'] {
+  --lb-ink: #f4f4f2;
+  --lb-deep: 100%;
+}
+.lb-axis span.start {
+  transform: translateX(-12px);
+}
+.lb-axis span.end {
+  transform: translateX(calc(-100% + 12px));
+}
+.lb-periods {
+  display: flex;
+  gap: 6px;
+  margin: 2px 0 16px;
+}
+.lb-periods button {
+  flex: 1;
+  min-height: 34px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--surface-2);
+}
+.lb-periods button.on {
+  background: var(--text);
+  color: var(--bg);
+}
+.lb-headline {
+  font-size: 23px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+.lb-headline b {
+  font-weight: 700;
+}
+.lb-sub {
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 4px;
+}
+.lb-section {
+  margin-top: 26px;
+}
+.lb-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.lb-row {
+  margin-bottom: 14px;
+}
+.lb-row-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.lb-name {
+  font-size: 15px;
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lb-pct {
+  flex: none;
+  font-size: 13px;
+  color: var(--muted);
+}
+.lb-cells {
+  display: flex;
+  gap: 4px;
+}
+.lb-cells.fine {
+  gap: 2px;
+}
+.lb-cell {
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  border-radius: 6px;
+}
+.lb-cells.fine .lb-cell {
+  border-radius: 3px;
+}
+/* Not due then: an outline, not a fill, so it doesn't read as a miss. */
+.lb-cell.off {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.lb-axis {
+  position: relative;
+  height: 16px;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.lb-axis span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.lb-total {
+  font-size: 19px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.lb-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 86px;
+}
+.lb-bar {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 1.5px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+/* One part per list, the biggest list at the bottom; a thin gap keeps neighbouring colors apart. */
+.lb-bar i {
+  flex-basis: 0;
+  min-height: 2px;
+}
+.lb-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.lb-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.lb-legend b {
+  color: var(--text);
+  font-weight: 600;
 }

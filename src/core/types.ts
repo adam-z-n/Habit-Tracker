@@ -3,7 +3,7 @@
 /** A local calendar day, `YYYY-MM-DD`. */
 export type Day = string;
 
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 
 export type Frequency =
   | { type: 'daily' }
@@ -155,6 +155,8 @@ export interface TodoList {
   name: string;
   /** One of the habit colors (schema 4). */
   color: string;
+  /** A deleted list whose ticked-off to-dos are kept for Look back; hidden everywhere else (schema 7). */
+  archived: boolean;
   order: number;
   createdAt: string;
   updatedAt: string;
@@ -169,6 +171,8 @@ export interface TodoItem {
   doneAt: string | null;
   /** Starred to-dos (at most five open ones across all lists) show at the top of the To-do screen (schema 6). */
   starred: boolean;
+  /** Ticked off and then cleared from its list: hidden, but kept for Look back (schema 7). */
+  cleared: boolean;
   order: number;
   createdAt: string;
   updatedAt: string;

@@ -118,15 +118,15 @@ export function tables(data: AppData, weekStartsOn: number = data.settings.weekS
   const listById = new Map(data.todoLists.map((l) => [l.id, l]));
   const todoLists: Table = {
     name: 'todo_lists',
-    header: ['id', 'name', 'color', 'order', 'created_at', 'updated_at'],
-    rows: byOrder(data.todoLists).map((l) => [l.id, l.name, l.color, l.order, l.createdAt, l.updatedAt]),
+    header: ['id', 'name', 'color', 'order', 'created_at', 'updated_at', 'archived'],
+    rows: byOrder(data.todoLists).map((l) => [l.id, l.name, l.color, l.order, l.createdAt, l.updatedAt, String(!!l.archived)]),
   };
   const todoItems: Table = {
     name: 'todo_items',
-    header: ['id', 'list_id', 'list_name', 'text', 'done', 'done_at', 'order', 'created_at', 'updated_at', 'starred'],
+    header: ['id', 'list_id', 'list_name', 'text', 'done', 'done_at', 'order', 'created_at', 'updated_at', 'starred', 'cleared'],
     rows: [...data.todos]
       .sort((a, b) => (listById.get(a.listId)?.order ?? 0) - (listById.get(b.listId)?.order ?? 0) || a.listId.localeCompare(b.listId) || a.order - b.order || a.id.localeCompare(b.id))
-      .map((t) => [t.id, t.listId, listById.get(t.listId)?.name ?? '', t.text, String(t.done), t.doneAt ?? '', t.order, t.createdAt, t.updatedAt, String(!!t.starred)]),
+      .map((t) => [t.id, t.listId, listById.get(t.listId)?.name ?? '', t.text, String(t.done), t.doneAt ?? '', t.order, t.createdAt, t.updatedAt, String(!!t.starred), String(!!t.cleared)]),
   };
 
   return [habits, activityTypes, records, completions, journal, todoLists, todoItems];

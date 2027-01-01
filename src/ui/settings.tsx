@@ -99,7 +99,12 @@ function Restore(props: { checked: Checked; source: string; close: () => void })
   );
 }
 
-export function SettingsScreen() {
+/** Settings open as a full page from the gear on the Habits screen. */
+export function openSettings(): void {
+  openSheet('Settings', (close) => <SettingsScreen close={close} />, { page: true });
+}
+
+function SettingsScreen(props: { close: () => void }) {
   const { data, sync } = useData();
   const fileInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState('');
@@ -126,9 +131,12 @@ export function SettingsScreen() {
   };
 
   return (
-    <div class="screen">
+    <div class="screen settings-page">
       <header class="top">
         <h1>Settings</h1>
+        <button class="text-btn strong" onClick={props.close}>
+          Done
+        </button>
       </header>
 
       <section class="card pad stack">
