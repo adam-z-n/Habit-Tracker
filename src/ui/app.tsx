@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { localDay } from '../core/dates';
 import { JournalScreen } from './journal';
-import { LookBackScreen } from './lookback';
+import { YearScreen } from './goals';
 import { SheetHost } from './sheet';
 import { backupIfDue, useData } from './store';
 import { TodayScreen } from './today';
@@ -60,7 +60,7 @@ export function App() {
         {tab === 'habits' && <TodayScreen key={today} today={today} />}
         {tab === 'todo' && <TodoScreen key={todoKey} />}
         {tab === 'journal' && <JournalScreen today={today} />}
-        {tab === 'year' && <LookBackScreen today={today} />}
+        {tab === 'year' && <YearScreen today={today} />}
       </main>
       <nav class="tabs" aria-label="Sections">
         {TABS.map((t) => (

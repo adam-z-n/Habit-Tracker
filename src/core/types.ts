@@ -3,7 +3,7 @@
 /** A local calendar day, `YYYY-MM-DD`. */
 export type Day = string;
 
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 
 export type Frequency =
   | { type: 'daily' }
@@ -134,6 +134,8 @@ export interface JournalEntry {
   /** 1 (rough) to 5 (great). */
   mood: number | null;
   habitIds: string[];
+  /** The month (`YYYY-MM`) a monthly goal check-in is for; null for ordinary entries (schema 8). */
+  checkin: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -178,6 +180,45 @@ export interface TodoItem {
   updatedAt: string;
 }
 
+/**
+ * How a goal for the year is tracked (schema 8). Progress is always worked out from the data, never stored:
+ * `habit` counts the days a habit was done; `habitShare` is the share of days it was done; `todo` counts
+ * to-dos ticked off in a list; `count` is a number raised with +1; `steps` are milestones ticked off;
+ * `checkin` has no number, only the monthly check-in.
+ */
+export type YearGoalKind = 'habit' | 'habitShare' | 'todo' | 'count' | 'steps' | 'checkin';
+
+export interface GoalStep {
+  id: string;
+  text: string;
+  /** The day it was ticked off; null while open. */
+  doneOn: Day | null;
+}
+
+/** A goal for one calendar year (schema 8). */
+export interface YearGoal {
+  id: string;
+  year: number;
+  title: string;
+  color: string;
+  order: number;
+  kind: YearGoalKind;
+  /** For `habit` and `habitShare`. */
+  habitId: string | null;
+  /** For `todo`. */
+  todoListId: string | null;
+  /** Times (`habit`), percent of days (`habitShare`), to-dos (`todo`) or the number (`count`); null otherwise. */
+  target: number | null;
+  /** What a `count` goal counts, e.g. "books". */
+  unit: string;
+  /** For `count`: the day of each +1. */
+  log: Day[];
+  /** For `steps`. */
+  steps: GoalStep[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Settings {
   theme: 'auto' | 'light' | 'dark';
   accent: string;
@@ -203,6 +244,8 @@ export interface AppData {
   reminders: Reminder[];
   todoLists: TodoList[];
   todos: TodoItem[];
+  /** Goals for the year (schema 8). */
+  goals: YearGoal[];
   settings: Settings;
   deleted: Tombstone[];
 }
@@ -229,6 +272,7 @@ export function emptyData(now: string): AppData {
     reminders: [],
     todoLists: [],
     todos: [],
+    goals: [],
     settings: defaultSettings(now),
     deleted: [],
   };

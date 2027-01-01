@@ -35,6 +35,9 @@ export function migrate(data: AppData): AppData {
   // Version 7 keeps cleared to-dos and deleted lists (hidden) so Look back can count them.
   for (const item of out.todos) item.cleared ??= false;
   for (const list of out.todoLists) list.archived ??= false;
+  // Version 8 adds goals for the year, and marks journal entries written as a monthly goal check-in.
+  out.goals ??= [];
+  for (const entry of out.journal) entry.checkin ??= null;
   if (out.schemaVersion < 4) {
     // Version 4 gives each to-do list a color, taken in turn from the habit palette.
     [...out.todoLists].sort((a, b) => a.order - b.order || a.id.localeCompare(b.id)).forEach((list, i) => (list.color ??= SOFT_COLORS[i % SOFT_COLORS.length]));
@@ -56,6 +59,7 @@ export interface Checked {
     journal: number;
     reminders: number;
     todos: number;
+    goals: number;
     firstDay: string | null;
     lastDay: string | null;
   };
@@ -91,7 +95,7 @@ export function checkBackup(text: string): Checked {
       errors.push(`Some ${key} in the backup have no id.`);
     }
   }
-  for (const key of ['todoLists', 'todos'] as const) {
+  for (const key of ['todoLists', 'todos', 'goals'] as const) {
     if (data[key] !== undefined && !(Array.isArray(data[key]) && (data[key] as unknown[]).every((item) => isObject(item) && typeof item.id === 'string' && item.id))) {
       errors.push(`The backup's list of ${key} is damaged.`);
     }
@@ -132,6 +136,7 @@ export function checkBackup(text: string): Checked {
       journal: d.journal.length,
       reminders: d.reminders.length,
       todos: d.todos.length,
+      goals: d.goals.length,
       firstDay: days[0] ?? null,
       lastDay: days[days.length - 1] ?? null,
     },
@@ -170,6 +175,7 @@ export function mergeData(mine: AppData, theirs: AppData): AppData {
     reminders: mergeList(mine.reminders, theirs.reminders, deleted),
     todoLists: mergeList(mine.todoLists, theirs.todoLists, deleted),
     todos: mergeList(mine.todos, theirs.todos, deleted),
+    goals: mergeList(mine.goals, theirs.goals, deleted),
     settings: theirs.settings.updatedAt > mine.settings.updatedAt ? theirs.settings : mine.settings,
     deleted: tombstones,
   };

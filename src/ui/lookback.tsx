@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { MONTH_SHORT } from '../core/dates';
 import { axisLabels, coversRange, habitLines, LOOKBACK_PERIODS, lookbackRange, overallKept, todoLook, type LookbackPeriod } from '../core/lookback';
+import { goalLook } from '../core/goals';
 import type { Day } from '../core/types';
 import { useData } from './store';
 
@@ -47,7 +48,8 @@ function Axis(props: { labels: { index: number; text: string }[]; count: number 
   );
 }
 
-export function LookBackScreen(props: { today: Day }) {
+/** Look back, under the Goals / Look back switch in the Year tab. */
+export function LookBack(props: { today: Day }) {
   const { data, index } = useData();
   const [period, setPeriodState] = useState<LookbackPeriod>(lastPeriod);
   const setPeriod = (p: LookbackPeriod) => {
@@ -64,6 +66,8 @@ export function LookBackScreen(props: { today: Day }) {
   const [span, spanBefore] = SPAN[period];
   const crossesYear = range.from.slice(0, 4) !== range.to.slice(0, 4);
   const maxBar = Math.max(1, ...todos.cells);
+  const goals = goalLook(data, index, range, props.today);
+  const goalYear = props.today.slice(0, 4);
 
   let compare = '';
   if (kept !== null && before !== null) {
@@ -72,10 +76,7 @@ export function LookBackScreen(props: { today: Day }) {
   }
 
   return (
-    <div class="screen calm">
-      <header class="calm-top">
-        <h1 class="calm-title">Look back</h1>
-      </header>
+    <>
       <div class="lb-periods" role="group" aria-label="Period">
         {LOOKBACK_PERIODS.map((p) => (
           <button key={p} class={p === period ? 'on' : ''} aria-pressed={p === period} onClick={() => setPeriod(p)}>
@@ -149,6 +150,24 @@ export function LookBackScreen(props: { today: Day }) {
           <p class="calm-empty">No to-dos ticked off in the {span}.</p>
         )}
       </section>
-    </div>
+      {goals.length > 0 && (
+        <section class="lb-section">
+          <div class="lb-label">Goals for {goalYear} · darker is this period</div>
+          {goals.map((g) => (
+            <div class="lb-goal" key={g.goal.id} role="img" aria-label={`${g.goal.title}: ${Math.round(g.fraction * 100)}% of the way, ${Math.round(g.gained * 100)} points of it in the ${span}`}>
+              <div class="lb-row-top">
+                <span class="lb-name">{g.goal.title}</span>
+                <span class="lb-pct">{Math.round(g.fraction * 100)}%</span>
+              </div>
+              <div class="lb-goal-track">
+                <i style={{ width: `${(g.fraction - g.gained) * 100}%`, background: g.goal.color }} />
+                <i style={{ left: `${(g.fraction - g.gained) * 100}%`, width: `${g.gained * 100}%`, background: deep(g.goal.color) }} />
+                {g.mark !== null && <b style={{ left: `${g.mark * 100}%` }} />}
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
+    </>
   );
 }
